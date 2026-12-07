@@ -1241,8 +1241,8 @@ section[id] > .container {
 #projects .coverflow-stage {
   position: relative;
   max-width: 1180px;
-  margin: 0 auto;
-  padding: 8px 46px 6px;
+  margin: 22px auto 0;
+  padding: 14px 46px 6px;
 }
 
 #projects .coverflow-card-body p {
@@ -1253,7 +1253,8 @@ section[id] > .container {
 
 #projects .coverflow-track {
   position: relative;
-  height: 440px;
+  height: 455px;
+  padding-top: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1493,7 +1494,8 @@ section[id] > .container {
   #projects .coverflow-stage {
     position: relative;
     max-width: 100%;
-    padding: 6px 40px 4px;
+    margin-top: 12px;
+    padding: 12px 40px 4px;
     overflow: hidden;
   }
 
@@ -1501,6 +1503,7 @@ section[id] > .container {
     position: relative;
     height: auto;
     min-height: 285px;
+    padding-top: 6px;
     display: block;
     overflow: hidden;
   }
@@ -2033,7 +2036,7 @@ section[id] > .container {
 #organization .org-viewer-stage {
   position: relative;
   height: 365px;
-  background-color: var(--bg-primary, #f8fafc);
+  background-color: var(--bg-primary, #f1f5f9);
   border: 1px solid var(--border-soft, #e2e8f0);
   display: flex;
   align-items: center;
@@ -2056,7 +2059,7 @@ section[id] > .container {
 #organization .org-viewer-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   transition: transform 0.25s ease;
 }
@@ -2258,7 +2261,7 @@ section[id] > .container {
   }
 
   #organization .org-viewer-stage {
-    height: 230px;
+    height: 260px;
   }
 
   #organization .org-viewer-nav {
@@ -2772,7 +2775,6 @@ section[id] > .container {
 
   #experience,
   #projects,
-  #organization,
   #certificates,
   #location,
   .portfolio-footer {
@@ -2828,7 +2830,7 @@ section[id] > .container {
   }
 
   #organization .org-viewer-stage {
-    height: 250px;
+    height: 260px;
   }
 
   #location .location-full-card {

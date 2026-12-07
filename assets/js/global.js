@@ -251,7 +251,9 @@ setActiveNavLink();
 
   function renderCoverflow() {
     const isMobile = window.innerWidth < 768;
-    const stepX = isMobile ? 165 : 255;
+    const stepX = isMobile
+      ? 165
+      : Math.min(255, Math.max(190, window.innerWidth * 0.19));
 
     cards.forEach((card, idx) => {
       const offset = getCircularOffset(idx, activeIndex, total);
@@ -332,7 +334,6 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
     const num = i + 1;
     return {
       src: `assets/img/org-${num}.jpeg`,
-      caption: `Dokumentasi Kegiatan Organisasi #${num}`,
     };
   });
 
@@ -343,6 +344,16 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
   const counterEl = document.getElementById("orgGalleryCounter");
   const captionEl = document.getElementById("orgGalleryCaption");
 
+  let zoomLabelEl = null;
+  if (stageEl) {
+    zoomLabelEl = stageEl.querySelector(".org-viewer-zoom-label");
+    if (!zoomLabelEl) {
+      zoomLabelEl = document.createElement("span");
+      zoomLabelEl.className = "org-viewer-zoom-label";
+      stageEl.appendChild(zoomLabelEl);
+    }
+  }
+
   const zoomSteps = [1, 1.5, 2, 2.5, 3];
   let currentIdx = 0;
   let stepIndex = 0;
@@ -350,6 +361,7 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
   let posX = 0;
   let posY = 0;
 
+  let isPointerDown = false;
   let isDragging = false;
   let didDrag = false;
   let pointerDownX = 0;
@@ -357,15 +369,28 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
   let dragStartX = 0;
   let dragStartY = 0;
 
+  function updateZoomLabel() {
+    if (!zoomLabelEl) return;
+  }
+
   function clampPosition(nextX, nextY, scale) {
     if (scale <= 1 || !stageEl || !imgEl) return { x: 0, y: 0 };
 
     const stageRect = stageEl.getBoundingClientRect();
-    const baseWidth = imgEl.clientWidth || stageRect.width;
-    const baseHeight = imgEl.clientHeight || stageRect.height;
+    const rect = imgEl.getBoundingClientRect();
+    const baseWidth =
+      rect.width / currentScale || imgEl.clientWidth || stageRect.width;
+    const baseHeight =
+      rect.height / currentScale || imgEl.clientHeight || stageRect.height;
 
-    const maxOffsetX = Math.max(0, (baseWidth * scale - stageRect.width) / 2);
-    const maxOffsetY = Math.max(0, (baseHeight * scale - stageRect.height) / 2);
+    const maxOffsetX = Math.max(
+      0,
+      (baseWidth * scale - stageRect.width) / 2 + 24,
+    );
+    const maxOffsetY = Math.max(
+      0,
+      (baseHeight * scale - stageRect.height) / 2 + 24,
+    );
 
     return {
       x: Math.min(maxOffsetX, Math.max(-maxOffsetX, nextX)),
@@ -391,6 +416,7 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
 
     imgEl.style.transform = `translate(${posX}px, ${posY}px) scale(${currentScale})`;
     imgEl.dataset.zoomed = currentScale > 1 ? "true" : "false";
+    updateZoomLabel();
   }
 
   function resetOrgZoom() {
@@ -398,6 +424,7 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
     currentScale = 1;
     posX = 0;
     posY = 0;
+    isPointerDown = false;
     isDragging = false;
     didDrag = false;
     if (stageEl) stageEl.classList.remove("is-zoomed", "is-dragging");
@@ -405,6 +432,7 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
       imgEl.style.transform = "translate(0px, 0px) scale(1)";
       imgEl.dataset.zoomed = "false";
     }
+    updateZoomLabel();
   }
 
   function renderPhoto() {
@@ -424,8 +452,10 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
     if (captionEl) captionEl.textContent = item.caption;
   }
 
-  window.openOrgFolder = function () {
-    currentIdx = 0;
+  window.openOrgFolder = function (startIndex = 0) {
+    currentIdx =
+      (((Number(startIndex) || 0) % orgPhotos.length) + orgPhotos.length) %
+      orgPhotos.length;
     renderPhoto();
 
     if (modalEl && window.bootstrap) {
@@ -454,8 +484,13 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
   };
 
   if (stageEl) {
+    stageEl.removeAttribute("onclick");
+
     stageEl.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest(".org-viewer-nav")) return;
       if (e.button !== 0 && e.pointerType === "mouse") return;
+
+      isPointerDown = true;
       didDrag = false;
       pointerDownX = e.clientX;
       pointerDownY = e.clientY;
@@ -465,14 +500,20 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
         dragStartX = e.clientX - posX;
         dragStartY = e.clientY - posY;
         stageEl.classList.add("is-dragging");
-        stageEl.setPointerCapture(e.pointerId);
       }
+
+      try {
+        stageEl.setPointerCapture(e.pointerId);
+      } catch (_) {}
     });
 
     stageEl.addEventListener("pointermove", function (e) {
-      if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 5) {
+      if (!isPointerDown) return;
+
+      if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) > 6) {
         didDrag = true;
       }
+
       if (!isDragging || currentScale <= 1) return;
 
       const clamped = clampPosition(
@@ -486,16 +527,29 @@ function zoomActiveProjectSlide(carouselId, fallbackTitle) {
     });
 
     function stopOrgDrag(e) {
-      if (!isDragging) return;
+      if (!isPointerDown && !isDragging) return;
+      isPointerDown = false;
       isDragging = false;
       stageEl.classList.remove("is-dragging");
+
       if (
         e &&
         stageEl.hasPointerCapture &&
         stageEl.hasPointerCapture(e.pointerId)
       ) {
-        stageEl.releasePointerCapture(e.pointerId);
+        try {
+          stageEl.releasePointerCapture(e.pointerId);
+        } catch (_) {}
       }
+
+      const movedDistance = e
+        ? Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY)
+        : 0;
+
+      if (!didDrag && movedDistance <= 6) {
+        window.zoomCurrentOrgPhoto();
+      }
+      didDrag = false;
     }
 
     stageEl.addEventListener("pointerup", stopOrgDrag);
